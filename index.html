@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StreamFa — Live Tracker</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23e8734a'/%3E%3Cstop offset='100%25' style='stop-color:%23f59e6b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M8 5v14l11-7z'/%3E%3C/svg%3E"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg-primary: #fefefe;
+        --bg-secondary: #f8f6f3;
+        --bg-card: #ffffff;
+        --text-primary: #2d2a26;
+        --text-secondary: #6b6560;
+        --text-muted: #9e9893;
+        --accent: #e8734a;
+        --accent-soft: #fef0eb;
+        --border: #ede9e5;
+        --shadow-sm: 0 1px 3px rgba(45, 42, 38, 0.04);
+        --shadow-md: 0 4px 12px rgba(45, 42, 38, 0.06);
+        --shadow-lg: 0 8px 30px rgba(45, 42, 38, 0.08);
+        --radius-sm: 8px;
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        line-height: 1.5;
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem;
+      }
+
+      /* Header */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .logo {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--accent), #f59e6b);
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .logo svg {
+        width: 22px;
+        height: 22px;
+        fill: white;
+      }
+
+      .header h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .header h1 span {
+        color: var(--text-muted);
+        font-weight: 400;
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .live-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: #fef2f2;
+        color: #dc2626;
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .live-dot {
+        width: 6px;
+        height: 6px;
+        background: #dc2626;
+        border-radius: 50%;
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(0.8);
+        }
+      }
+
+      .loading-spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .loading-spinner.active {
+        opacity: 1;
+      }
+
+      /* Controls */
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+      }
+
+      .search-box {
+        position: relative;
+        flex: 1 1 100%;
+        min-width: 100%;
+        order: 1;
+      }
+
+      .search-box svg {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        fill: var(--text-muted);
+        pointer-events: none;
+      }
+
+      .search-box input {
+        width: 100%;
+        padding: 0.85rem 1rem 0.85rem 2.75rem;
+        background: var(--bg-card);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-md);
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        transition: var(--transition);
+        outline: none;
+        -webkit-appearance: none;
+      }
+
+      .search-box input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      .search-box input::placeholder {
+        color: var(--text-muted);
+      }
+
+      .filter-btns {
+        display: flex;
+        gap: 0.5rem;
+        flex: 1 1 auto;
+        order: 2;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 0.25rem;
+      }
+
+      .filter-btns::-webkit-scrollbar {
+        display: none;
+      }
+
+      .filter-btn {
+        padding: 0.7rem 1.1rem;
+        background: var(--bg-card);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-md);
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition);
+        white-space: nowrap;
+        min-width: 70px;
+        text-align: center;
+      }
+
+      .filter-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .filter-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+      }
+
+      /* Sort Select */
+      .sort-select {
+        padding: 0.7rem 2rem 0.7rem 1rem;
+        background: var(--bg-card);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-md);
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        outline: none;
+        transition: var(--transition);
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236b6560'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 20px;
+        padding-right: 2.5rem;
+        order: 3;
+        min-width: 160px;
+      }
+
+      .sort-select:focus {
+        border-color: var(--accent);
+      }
+
+      /* Clear Filters Button */
+      .clear-filters-btn {
+        padding: 0.65rem 1rem;
+        background: transparent;
+        border: 1.5px solid var(--accent);
+        border-radius: var(--radius-md);
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--accent);
+        cursor: pointer;
+        transition: var(--transition);
+        display: none;
+        align-items: center;
+        gap: 0.4rem;
+        order: 4;
+      }
+
+      .clear-filters-btn.visible {
+        display: flex;
+      }
+
+      .clear-filters-btn:hover {
+        background: var(--accent);
+        color: white;
+      }
+
+      .clear-filters-btn svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+      }
+
+      /* Categories Section */
+      .categories-section {
+        margin-bottom: 1.5rem;
+      }
+
+      .categories-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+      }
+
+      .categories-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .categories-count {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .categories-container {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 0.5rem;
+        cursor: grab;
+        user-select: none;
+      }
+
+      .categories-container::-webkit-scrollbar {
+        display: none;
+      }
+
+      .categories-container.dragging {
+        cursor: grabbing;
+        scroll-behavior: auto;
+      }
+
+      .categories-container.dragging * {
+        pointer-events: none;
+      }
+
+      .category-chip {
+        padding: 0.5rem 0.9rem;
+        background: var(--bg-card);
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition);
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .category-chip:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .category-chip.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+      }
+
+      .category-count-badge {
+        font-size: 0.65rem;
+        padding: 0.15rem 0.4rem;
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        font-weight: 600;
+      }
+
+      .category-chip.active .category-count-badge {
+        background: rgba(255, 255, 255, 0.25);
+      }
+
+      /* Stats Bar */
+      .stats-bar {
+        display: flex;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+        padding: 1rem 1.5rem;
+        background: var(--bg-card);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+      }
+
+      .stat-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .stat-label {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      /* Stream Grid */
+      .stream-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.25rem;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0.5;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* Stream Card */
+      .stream-card {
+        background: var(--bg-card);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        border: 1px solid var(--border);
+        transition:
+          transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+          box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        animation: fadeInUp 0.4s ease forwards;
+        opacity: 0;
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .stream-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-lg);
+        border-color: transparent;
+      }
+
+      .card-thumbnail {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: var(--bg-secondary);
+        overflow: hidden;
+      }
+
+      .card-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+      }
+
+      .stream-card:hover .card-thumbnail img {
+        transform: scale(1.03);
+      }
+
+      .card-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        padding: 0.25rem 0.55rem;
+        border-radius: 6px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .card-badge.kick {
+        background: #1ed760;
+        color: #000;
+      }
+
+      .card-badge.twitch {
+        background: #9146ff;
+        color: #fff;
+      }
+
+      .viewer-count {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.25rem 0.55rem;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(4px);
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: white;
+      }
+
+      .viewer-count svg {
+        width: 12px;
+        height: 12px;
+        fill: white;
+      }
+
+      .card-content {
+        padding: 1rem;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 0.6rem;
+      }
+
+      .streamer-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid var(--border);
+      }
+
+      .streamer-name {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .stream-title {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 0.5rem;
+      }
+
+      .card-category {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.3rem 0.6rem;
+        background: var(--bg-secondary);
+        border-radius: 6px;
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+      }
+
+      .card-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border);
+      }
+
+      .time-ago {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
+
+      /* Loading Skeleton */
+      .skeleton-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .skeleton-card {
+        background: var(--bg-card);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+
+      .skeleton-thumbnail {
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: linear-gradient(
+          90deg,
+          #f0ece8 25%,
+          #f8f4f0 50%,
+          #f0ece8 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+      }
+
+      .skeleton-content {
+        padding: 1rem;
+      }
+
+      .skeleton-line {
+        height: 12px;
+        background: linear-gradient(
+          90deg,
+          #f0ece8 25%,
+          #f8f4f0 50%,
+          #f0ece8 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+        border-radius: 4px;
+        margin-bottom: 0.5rem;
+      }
+
+      .skeleton-line.short {
+        width: 60%;
+      }
+      .skeleton-line.medium {
+        width: 80%;
+      }
+
+      @keyframes shimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+
+      /* Empty State */
+      .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-muted);
+        animation: fadeIn 0.3s ease;
+      }
+
+      .empty-state svg {
+        width: 48px;
+        height: 48px;
+        fill: var(--border);
+        margin-bottom: 1rem;
+      }
+
+      .empty-state h3 {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.3rem;
+      }
+
+      .empty-state p {
+        font-size: 0.85rem;
+      }
+
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Responsive */
+      @media (min-width: 640px) {
+        .search-box {
+          flex: 1 1 300px;
+          min-width: 220px;
+          max-width: 400px;
+        }
+
+        .sort-select {
+          flex: 0 0 auto;
+        }
+
+        .filter-btns {
+          flex: 0 0 auto;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          padding: 1rem;
+        }
+
+        .stream-grid {
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          gap: 1rem;
+        }
+
+        .header {
+          margin-bottom: 1.5rem;
+        }
+      }
+
+      @media (max-width: 639px) {
+        .filter-btns {
+          width: 100%;
+          justify-content: flex-start;
+        }
+
+        .sort-select {
+          flex: 1 1 auto;
+          width: auto;
+        }
+
+        .controls {
+          gap: 0.65rem;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .container {
+          padding: 1rem 0.875rem;
+        }
+
+        .stream-grid {
+          grid-template-columns: 1fr;
+          gap: 0.875rem;
+        }
+
+        .stats-bar {
+          padding: 0.875rem 1rem;
+          gap: 1rem;
+        }
+
+        .stat-item {
+          flex: 1 1 45%;
+        }
+
+        .search-box input {
+          font-size: 0.9rem;
+          padding: 0.8rem 1rem 0.8rem 2.5rem;
+        }
+
+        .filter-btn {
+          padding: 0.65rem 0.9rem;
+          font-size: 0.8rem;
+          min-width: 60px;
+        }
+
+        .sort-select {
+          font-size: 0.8rem;
+          padding: 0.65rem 2rem 0.65rem 0.9rem;
+          min-width: 140px;
+        }
+
+        .header h1 {
+          font-size: 1.25rem;
+        }
+
+        .card-content {
+          padding: 0.875rem;
+        }
+
+        .streamer-avatar {
+          width: 28px;
+          height: 28px;
+        }
+
+        .streamer-name {
+          font-size: 0.8rem;
+        }
+
+        .stream-title {
+          font-size: 0.75rem;
+        }
+
+        .card-category {
+          font-size: 0.65rem;
+          padding: 0.25rem 0.5rem;
+        }
+
+        .category-chip {
+          padding: 0.45rem 0.8rem;
+          font-size: 0.75rem;
+        }
+      }
+
+      /* Touch-friendly improvements */
+      @media (hover: none) and (pointer: coarse) {
+        .filter-btn:active {
+          transform: scale(0.97);
+        }
+
+        .sort-select:active {
+          background-color: var(--bg-secondary);
+        }
+
+        .category-chip:active {
+          transform: scale(0.97);
+        }
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: var(--bg-secondary);
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 4px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-left">
+          <div class="logo">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+          </div>
+          <h1>StreamFa <span>Live Tracker</span></h1>
+        </div>
+        <div class="header-right">
+          <div class="loading-spinner" id="loadingSpinner"></div>
+          <div class="live-badge">
+            <span class="live-dot"></span>
+            LIVE
+          </div>
+        </div>
+      </header>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+            />
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search streamers, games, titles..."
+          />
+        </div>
+        <div class="filter-btns">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="kick">Kick</button>
+          <button class="filter-btn" data-filter="twitch">Twitch</button>
+        </div>
+        <select class="sort-select" id="sortSelect">
+          <option value="viewers-desc">Most Viewers</option>
+          <option value="viewers-asc">Least Viewers</option>
+          <option value="recent">Recently Started</option>
+          <option value="name">Alphabetical</option>
+        </select>
+        <button class="clear-filters-btn" id="clearFiltersBtn">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+            />
+          </svg>
+          Clear Filters
+        </button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-bar">
+        <div class="stat-item">
+          <span class="stat-value" id="totalStreams">—</span>
+          <span class="stat-label">Streams</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="totalViewers">—</span>
+          <span class="stat-label">Viewers</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="topGame">—</span>
+          <span class="stat-label">Top Game</span>
+        </div>
+      </div>
+
+      <!-- Categories Section -->
+      <div
+        class="categories-section"
+        id="categoriesSection"
+        style="display: none"
+      >
+        <div class="categories-header">
+          <span class="categories-title">Browse by Category</span>
+          <span class="categories-count" id="categoriesCount"></span>
+        </div>
+        <div class="categories-container" id="categoriesContainer"></div>
+      </div>
+
+      <!-- Grid Container -->
+      <div id="gridContainer">
+        <div class="skeleton-grid" id="skeletonGrid"></div>
+      </div>
+    </div>
+
+    <script>
+      // State
+      let allStreams = [];
+      let filteredStreams = [];
+      let currentFilter = "all";
+      let currentCategory = "all";
+      let currentSort = "viewers-desc";
+      let searchQuery = "";
+      let refreshInterval = null;
+
+      // DOM Elements
+      const gridContainer = document.getElementById("gridContainer");
+      const skeletonGrid = document.getElementById("skeletonGrid");
+      const searchInput = document.getElementById("searchInput");
+      const sortSelect = document.getElementById("sortSelect");
+      const loadingSpinner = document.getElementById("loadingSpinner");
+      const categoriesSection = document.getElementById("categoriesSection");
+      const categoriesContainer = document.getElementById(
+        "categoriesContainer",
+      );
+      const categoriesCount = document.getElementById("categoriesCount");
+      const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+
+      // Generate skeleton loaders
+      function showSkeletons() {
+        skeletonGrid.innerHTML = "";
+        for (let i = 0; i < 8; i++) {
+          skeletonGrid.innerHTML += `
+                    <div class="skeleton-card">
+                        <div class="skeleton-thumbnail"></div>
+                        <div class="skeleton-content">
+                            <div class="skeleton-line short"></div>
+                            <div class="skeleton-line medium"></div>
+                            <div class="skeleton-line"></div>
+                        </div>
+                    </div>
+                `;
+        }
+      }
+
+      // Fetch streams from API
+      async function fetchStreams() {
+        loadingSpinner.classList.add("active");
+        try {
+          const response = await fetch(
+            "https://corsproxy.io/?url=https://streamfa.com/api/streams/live",
+          );
+          if (!response.ok) throw new Error("Failed to fetch");
+          const data = await response.json();
+          allStreams = data;
+          applyFilters();
+          updateStats();
+          updateCategories();
+          updateClearFiltersVisibility();
+        } catch (error) {
+          console.error("Fetch error:", error);
+          gridContainer.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        <h3>Unable to load streams</h3>
+                        <p>Please check your connection and try again.</p>
+                    </div>
+                `;
+        } finally {
+          loadingSpinner.classList.remove("active");
+        }
+      }
+
+      // Time ago helper
+      function timeAgo(dateString) {
+        const now = new Date();
+        const date = new Date(dateString);
+        const seconds = Math.floor((now - date) / 1000);
+
+        if (seconds < 60) return "Just now";
+        if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+        if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+        return `${Math.floor(seconds / 86400)}d ago`;
+      }
+
+      // Format viewer count
+      function formatViewers(count) {
+        if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
+        return count.toString();
+      }
+
+      // Render streams
+      function renderStreams(streams) {
+        if (streams.length === 0) {
+          gridContainer.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                        <h3>No streams found</h3>
+                        <p>Try adjusting your search or filters.</p>
+                    </div>
+                `;
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        const grid = document.createElement("div");
+        grid.className = "stream-grid";
+
+        streams.forEach((stream, index) => {
+          const platform = stream.platforms[0];
+          const card = document.createElement("a");
+          card.href = platform.stream_url;
+          card.target = "_blank";
+          card.rel = "noopener noreferrer";
+          card.className = "stream-card";
+          card.style.animationDelay = `${index * 0.04}s`;
+
+          card.innerHTML = `
+                    <div class="card-thumbnail">
+                        <img src="${platform.thumbnail_url}" alt="${stream.display_name}" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22><rect fill=%22%23f8f6f3%22 width=%2216%22 height=%229%22/></svg>'">
+                        <span class="card-badge ${platform.platform}">${platform.platform}</span>
+                        <div class="viewer-count">
+                            <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                            ${formatViewers(platform.viewer_count)}
+                        </div>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-header">
+                            <img class="streamer-avatar" src="${platform.avatar_url}" alt="${stream.display_name}" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect fill=%22%23ede9e5%22 width=%2232%22 height=%2232%22/></svg>'">
+                            <span class="streamer-name">${stream.display_name}</span>
+                        </div>
+                        <p class="stream-title">${escapeHtml(platform.title)}</p>
+                        <span class="card-category">${escapeHtml(platform.category)}</span>
+                        <div class="card-meta">
+                            <span class="time-ago">⏱ ${timeAgo(platform.started_at)}</span>
+                            <span class="time-ago">${stream.total_viewers} total viewers</span>
+                        </div>
+                    </div>
+                `;
+
+          fragment.appendChild(card);
+        });
+
+        grid.appendChild(fragment);
+        gridContainer.innerHTML = "";
+        gridContainer.appendChild(grid);
+      }
+
+      // Escape HTML to prevent XSS
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // Update categories
+      function updateCategories() {
+        const categoryCounts = {};
+        allStreams.forEach((stream) => {
+          const category = stream.platforms[0].category;
+          categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+        });
+
+        const sortedCategories = Object.entries(categoryCounts).sort(
+          (a, b) => b[1] - a[1],
+        );
+
+        if (sortedCategories.length === 0) {
+          categoriesSection.style.display = "none";
+          return;
+        }
+
+        categoriesSection.style.display = "block";
+        categoriesCount.textContent = `${sortedCategories.length} categories`;
+        categoriesContainer.innerHTML = "";
+
+        // Add "All" chip
+        const allChip = document.createElement("button");
+        allChip.className = `category-chip ${currentCategory === "all" ? "active" : ""}`;
+        allChip.innerHTML = `All <span class="category-count-badge">${allStreams.length}</span>`;
+        allChip.addEventListener("click", () => {
+          currentCategory = "all";
+          applyFilters();
+          updateCategories();
+          updateClearFiltersVisibility();
+        });
+        categoriesContainer.appendChild(allChip);
+
+        // Add category chips
+        sortedCategories.forEach(([category, count]) => {
+          const chip = document.createElement("button");
+          chip.className = `category-chip ${currentCategory === category ? "active" : ""}`;
+          chip.innerHTML = `${escapeHtml(category)} <span class="category-count-badge">${count}</span>`;
+          chip.addEventListener("click", () => {
+            currentCategory = category;
+            applyFilters();
+            updateCategories();
+            updateClearFiltersVisibility();
+          });
+          categoriesContainer.appendChild(chip);
+        });
+      }
+
+      // Update clear filters button visibility
+      function updateClearFiltersVisibility() {
+        const hasFilters =
+          currentFilter !== "all" ||
+          currentCategory !== "all" ||
+          searchQuery !== "";
+        if (hasFilters) {
+          clearFiltersBtn.classList.add("visible");
+        } else {
+          clearFiltersBtn.classList.remove("visible");
+        }
+      }
+
+      // Apply filters and sorting
+      function applyFilters() {
+        filteredStreams = allStreams.filter((stream) => {
+          const platform = stream.platforms[0];
+
+          // Platform filter
+          if (currentFilter !== "all" && platform.platform !== currentFilter) {
+            return false;
+          }
+
+          // Category filter
+          if (
+            currentCategory !== "all" &&
+            platform.category !== currentCategory
+          ) {
+            return false;
+          }
+
+          // Search filter
+          if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            return (
+              stream.display_name.toLowerCase().includes(query) ||
+              platform.title.toLowerCase().includes(query) ||
+              platform.category.toLowerCase().includes(query)
+            );
+          }
+
+          return true;
+        });
+
+        // Sort
+        filteredStreams.sort((a, b) => {
+          const platformA = a.platforms[0];
+          const platformB = b.platforms[0];
+
+          switch (currentSort) {
+            case "viewers-desc":
+              return b.total_viewers - a.total_viewers;
+            case "viewers-asc":
+              return a.total_viewers - b.total_viewers;
+            case "recent":
+              return (
+                new Date(platformB.started_at) - new Date(platformA.started_at)
+              );
+            case "name":
+              return a.display_name.localeCompare(b.display_name);
+            default:
+              return 0;
+          }
+        });
+
+        renderStreams(filteredStreams);
+      }
+
+      // Update stats
+      function updateStats() {
+        const totalStreams = allStreams.length;
+        const totalViewers = allStreams.reduce(
+          (sum, s) => sum + s.total_viewers,
+          0,
+        );
+
+        // Find top game
+        const gameCounts = {};
+        allStreams.forEach((stream) => {
+          const category = stream.platforms[0].category;
+          gameCounts[category] =
+            (gameCounts[category] || 0) + stream.total_viewers;
+        });
+        const topGame = Object.entries(gameCounts).sort(
+          (a, b) => b[1] - a[1],
+        )[0];
+
+        document.getElementById("totalStreams").textContent = totalStreams;
+        document.getElementById("totalViewers").textContent =
+          formatViewers(totalViewers);
+        document.getElementById("topGame").textContent = topGame
+          ? topGame[0].substring(0, 20)
+          : "—";
+      }
+
+      // Drag to scroll for categories
+      function initDragScroll(element) {
+        let isDown = false;
+        let startX;
+        let scrollLeft;
+
+        element.addEventListener("mousedown", (e) => {
+          isDown = true;
+          element.classList.add("dragging");
+          startX = e.pageX - element.offsetLeft;
+          scrollLeft = element.scrollLeft;
+        });
+
+        element.addEventListener("mouseleave", () => {
+          isDown = false;
+          element.classList.remove("dragging");
+        });
+
+        element.addEventListener("mouseup", () => {
+          isDown = false;
+          element.classList.remove("dragging");
+        });
+
+        element.addEventListener("mousemove", (e) => {
+          if (!isDown) return;
+          e.preventDefault();
+          const x = e.pageX - element.offsetLeft;
+          const walk = (x - startX) * 2;
+          element.scrollLeft = scrollLeft - walk;
+        });
+      }
+
+      // Event Listeners
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        applyFilters();
+        updateClearFiltersVisibility();
+      });
+
+      sortSelect.addEventListener("change", (e) => {
+        currentSort = e.target.value;
+        applyFilters();
+      });
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          document
+            .querySelectorAll(".filter-btn")
+            .forEach((b) => b.classList.remove("active"));
+          e.target.classList.add("active");
+          currentFilter = e.target.dataset.filter;
+          applyFilters();
+          updateClearFiltersVisibility();
+        });
+      });
+
+      clearFiltersBtn.addEventListener("click", () => {
+        // Reset all filters
+        currentFilter = "all";
+        currentCategory = "all";
+        searchQuery = "";
+        searchInput.value = "";
+
+        // Reset platform buttons
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          b.classList.remove("active");
+        });
+        document.querySelector('[data-filter="all"]').classList.add("active");
+
+        applyFilters();
+        updateCategories();
+        updateClearFiltersVisibility();
+      });
+
+      // Initialize drag scroll for categories
+      initDragScroll(categoriesContainer);
+
+      // Initialize
+      showSkeletons();
+      fetchStreams();
+
+      // Auto-refresh every 60 seconds (silent)
+      refreshInterval = setInterval(fetchStreams, 60000);
+    </script>
+  </body>
+</html>
