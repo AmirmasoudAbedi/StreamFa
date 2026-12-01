@@ -979,7 +979,7 @@
         loadingSpinner.classList.add("active");
         try {
           const response = await fetch(
-            "https://corsproxy.io/?url=https://streamfa.com/api/streams/live",
+            "https://api.allorigins.win/get?url=https://streamfa.com/api/streams/live",
           );
           if (!response.ok) throw new Error("Failed to fetch");
           const data = await response.json();
