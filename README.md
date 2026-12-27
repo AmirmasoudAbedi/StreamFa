@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://amirmasoudabedi.github.io/StreamFa/">
-    <img src="https://image.thum.io/get/width/1200/crop/850/https://amirmasoudabedi.github.io/StreamFa/" alt="StreamFa dashboard preview" width="100%" />
+    <img src="./screenshot.png" alt="StreamFa dashboard preview" width="100%" />
   </a>
 </p>
 
